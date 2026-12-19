@@ -34,6 +34,7 @@ html {
 
 body {
   min-height: 100dvh;
+  overflow-y: auto;
 }
 
 #root {
@@ -151,7 +152,7 @@ kbd {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: var(--z-particles);
+  z-index: -1;
   background:
     radial-gradient(
       900px 620px at 14% 8%,

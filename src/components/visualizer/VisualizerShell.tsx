@@ -1,5 +1,6 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CodeProgram } from '../../lib/cpp';
 import type { EventKind } from '../../types/execution';
 import { CodePanel } from '../code-panel/CodePanel';
@@ -42,18 +43,55 @@ export function VisualizerShell({
   activeLine,
   study,
 }: VisualizerShellProps) {
+  const reducedMotion = useReducedMotion();
   const [rightTab, setRightTab] = useState<'code' | 'study'>('code');
   const codeTabId = useId();
   const studyTabId = useId();
   const codePanelId = useId();
   const studyPanelId = useId();
+  const stageSectionRef = useRef<HTMLDivElement | null>(null);
+  const controlsSectionRef = useRef<HTMLDivElement | null>(null);
+  const codeSectionRef = useRef<HTMLElement | null>(null);
+
+  const jumpTo = (el: HTMLElement | null) => {
+    el?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  };
 
   return (
     <div className={styles.grid}>
+      <nav className={styles.mobileJump} aria-label="Jump to section">
+        <button
+          type="button"
+          className={styles.jumpBtn}
+          onClick={() => jumpTo(stageSectionRef.current)}
+        >
+          Visualizer
+        </button>
+        <button
+          type="button"
+          className={styles.jumpBtn}
+          onClick={() => jumpTo(controlsSectionRef.current)}
+        >
+          Controls
+        </button>
+        <button
+          type="button"
+          className={styles.jumpBtn}
+          onClick={() => {
+            setRightTab('code');
+            jumpTo(codeSectionRef.current);
+          }}
+        >
+          C++17 code
+        </button>
+      </nav>
+
       <section className={`glass-panel ${styles.leftPanel}`} aria-label="Interactive visualizer">
         {toolbar ? <div className={styles.toolbar}>{toolbar}</div> : null}
 
-        <div className={styles.stage}>{stage}</div>
+        <div ref={stageSectionRef} className={styles.stage}>
+          {stage}
+        </div>
 
         {extraBelowStage}
 
@@ -63,12 +101,18 @@ export function VisualizerShell({
           {metrics && metrics.length > 0 ? <Metrics items={metrics} /> : null}
         </div>
 
-        <div className={styles.controls}>{controls}</div>
+        <div ref={controlsSectionRef} className={styles.controls}>
+          {controls}
+        </div>
 
         {transport}
       </section>
 
-      <aside className={`glass-panel ${styles.rightPanel}`} aria-label="Source code and study notes">
+      <aside
+        ref={codeSectionRef}
+        className={`glass-panel ${styles.rightPanel}`}
+        aria-label="Source code and study notes"
+      >
         <div role="tablist" aria-label="Reference panel" className={styles.tabBar}>
           <button
             id={codeTabId}

@@ -81,6 +81,15 @@
   }
 }
 
+@media (max-width: 767px) {
+  .header {
+    position: relative;
+    top: auto;
+    flex-shrink: 0;
+    background: var(--color-bg-raised);
+  }
+}
+
 @media (max-width: 640px) {
   .labelText {
     display: none;

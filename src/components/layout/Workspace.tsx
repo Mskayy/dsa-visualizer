@@ -1,5 +1,6 @@
-import { Suspense, useMemo } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import type { TransitionOrigin } from '../../hooks/useParticles';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { TopicId, TopicMeta } from '../../types/topics';
@@ -28,7 +29,19 @@ export function Workspace({
   onSelectTopic,
 }: WorkspaceProps) {
   const reducedMotion = useReducedMotion();
+  const isMobile = useMediaQuery('(max-width: 767px)');
+  const skipClip = reducedMotion || isMobile;
+  const [revealed, setRevealed] = useState(skipClip);
   const Visualizer = useMemo(() => getVisualizerComponent(topic.id), [topic.id]);
+
+  useEffect(() => {
+    if (skipClip) {
+      setRevealed(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setRevealed(true), 800);
+    return () => window.clearTimeout(timer);
+  }, [skipClip]);
 
   const clipRadii = useMemo(() => {
     const w = typeof window !== 'undefined' ? window.innerWidth : 1440;
@@ -40,33 +53,37 @@ export function Workspace({
     };
   }, [origin.x, origin.y]);
 
+  const useClip = !skipClip && !revealed && !leaving;
+
   return (
     <WorkspaceProvider key={topic.id} initialSubtitle={topic.defaultSubtitle}>
       <motion.div
         data-topic={topic.id}
         className={styles.workspace}
-        style={{ pointerEvents: leaving ? 'none' : undefined }}
-        initial={
-          reducedMotion
-            ? { opacity: 0 }
-            : { clipPath: clipRadii.initial, opacity: 0 }
-        }
+        style={{
+          pointerEvents: leaving ? 'none' : undefined,
+          clipPath: useClip ? undefined : 'none',
+        }}
+        initial={skipClip ? { opacity: 0 } : { clipPath: clipRadii.initial, opacity: 0 }}
         animate={
-          reducedMotion
-            ? { opacity: leaving ? 0 : 1 }
-            : { clipPath: clipRadii.animate, opacity: leaving ? 0 : 1 }
+          useClip
+            ? { clipPath: clipRadii.animate, opacity: 1 }
+            : { opacity: leaving ? 0 : 1 }
         }
         transition={
-          reducedMotion
+          skipClip
             ? { duration: 0.15 }
             : {
                 clipPath: { duration: 0.72, ease: [0.16, 1, 0.3, 1] },
                 opacity: { duration: leaving ? 0.24 : 0.2, ease: [0.16, 1, 0.3, 1] },
               }
         }
+        onAnimationComplete={() => {
+          if (!revealed) setRevealed(true);
+        }}
       >
         <AppHeader topic={topic} onBack={onBack} onSelectTopic={onSelectTopic} />
-        <main id="main">
+        <main id="main" className={styles.main}>
           <ErrorBoundary resetKey={topic.id}>
             <Suspense fallback={<WorkspaceSkeleton />}>
               <Visualizer variant={variant} />
