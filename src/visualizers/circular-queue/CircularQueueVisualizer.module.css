@@ -10,7 +10,7 @@
 .svg {
   width: min(100%, 360px);
   height: auto;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .sectorDefault {

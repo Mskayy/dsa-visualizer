@@ -1,16 +1,54 @@
+.stageWrap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+
 .stage {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow-x: auto;
+  overflow: hidden;
 }
 
 .svg {
-  max-width: 100%;
+  width: 100%;
+  max-height: 360px;
   height: auto;
   display: block;
-  overflow: visible;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.svgDragging {
+  cursor: grabbing;
+}
+
+.zoomBar {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  backdrop-filter: blur(8px);
+}
+
+.zoomLabel {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-ink-muted);
+  min-width: 38px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .edge {

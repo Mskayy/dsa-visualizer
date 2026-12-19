@@ -10,6 +10,7 @@
 
 .buttons {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -32,4 +33,14 @@
   color: var(--color-success);
   font-size: var(--text-xs);
   font-weight: 500;
+}
+
+@media (max-width: 480px) {
+  .bar {
+    gap: var(--space-2);
+  }
+
+  .counter {
+    min-width: 0;
+  }
 }

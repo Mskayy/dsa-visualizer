@@ -181,7 +181,7 @@
   }
 
   .main {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-10);
     padding: var(--space-4) var(--space-4) var(--space-10);
   }
@@ -196,5 +196,28 @@
 
   .headline {
     font-size: clamp(2.1rem, 8.5vw, 3.2rem);
+  }
+}
+
+@media (max-width: 480px) {
+  .topBar {
+    padding: var(--space-3);
+  }
+
+  .main {
+    padding: var(--space-3) var(--space-3) var(--space-8);
+    gap: var(--space-8);
+  }
+
+  .headline {
+    font-size: clamp(1.85rem, 8vw, 2.6rem);
+  }
+
+  .footer {
+    padding: var(--space-3);
+  }
+
+  .categoryHeading {
+    padding: 0 var(--space-2) var(--space-1);
   }
 }

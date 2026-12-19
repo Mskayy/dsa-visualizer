@@ -8,7 +8,7 @@
   top: calc(100% + 8px);
   z-index: var(--z-popover);
   min-width: 240px;
-  max-width: min(320px, calc(100vw - 24px));
+  max-width: min(320px, calc(100dvw - 24px));
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--color-surface-solid);
@@ -23,4 +23,15 @@
 
 .alignStart {
   left: 0;
+}
+
+@media (max-width: 480px) {
+  .panel {
+    position: fixed;
+    top: calc(var(--header-h) + 8px);
+    left: 12px;
+    right: 12px;
+    min-width: 0;
+    max-width: none;
+  }
 }

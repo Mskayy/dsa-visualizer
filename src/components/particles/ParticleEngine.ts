@@ -159,6 +159,7 @@ export class ParticleEngine {
 
     this.handlePointerMove = this.handlePointerMove.bind(this);
     this.handlePointerDown = this.handlePointerDown.bind(this);
+    this.handlePointerUp = this.handlePointerUp.bind(this);
     this.handlePointerLeave = this.handlePointerLeave.bind(this);
     this.handleVisibility = this.handleVisibility.bind(this);
     this.handleResizeEvent = this.handleResizeEvent.bind(this);
@@ -174,17 +175,23 @@ export class ParticleEngine {
   private bindEvents(): void {
     window.addEventListener('pointermove', this.handlePointerMove, { passive: true });
     window.addEventListener('pointerdown', this.handlePointerDown, { passive: true });
+    window.addEventListener('pointerup', this.handlePointerUp, { passive: true });
+    window.addEventListener('pointercancel', this.handlePointerUp, { passive: true });
     document.addEventListener('pointerleave', this.handlePointerLeave, { passive: true });
     document.addEventListener('visibilitychange', this.handleVisibility);
     window.addEventListener('resize', this.handleResizeEvent, { passive: true });
+    window.addEventListener('orientationchange', this.handleResizeEvent, { passive: true });
   }
 
   private unbindEvents(): void {
     window.removeEventListener('pointermove', this.handlePointerMove);
     window.removeEventListener('pointerdown', this.handlePointerDown);
+    window.removeEventListener('pointerup', this.handlePointerUp);
+    window.removeEventListener('pointercancel', this.handlePointerUp);
     document.removeEventListener('pointerleave', this.handlePointerLeave);
     document.removeEventListener('visibilitychange', this.handleVisibility);
     window.removeEventListener('resize', this.handleResizeEvent);
+    window.removeEventListener('orientationchange', this.handleResizeEvent);
     this.mainCanvas.removeEventListener('webglcontextlost', this.handleContextLost, false);
   }
 
@@ -273,6 +280,14 @@ export class ParticleEngine {
     this.pointerActive = false;
     this.pointerNormX = 0.5;
     this.pointerNormY = 0.5;
+  }
+
+  private handlePointerUp(e: PointerEvent): void {
+    if (e.pointerType === 'touch') {
+      this.pointerActive = false;
+      this.pointerNormX = 0.5;
+      this.pointerNormY = 0.5;
+    }
   }
 
   private applyDimensions(forceInit: boolean): void {

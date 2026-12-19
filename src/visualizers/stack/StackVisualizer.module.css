@@ -152,3 +152,11 @@
   font-size: var(--text-xs);
   color: var(--color-ink);
 }
+
+@media (max-width: 380px) {
+  .slotRow,
+  .base {
+    grid-template-columns: 60px minmax(96px, 112px) 32px;
+    gap: var(--space-1);
+  }
+}

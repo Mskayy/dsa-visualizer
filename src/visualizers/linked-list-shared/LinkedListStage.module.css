@@ -1,7 +1,10 @@
 .scroller {
   width: 100%;
+  min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   padding: var(--space-1) 0;
 }
 
@@ -9,6 +12,12 @@
   display: block;
   margin: 0 auto;
   overflow: visible;
+}
+
+@media (max-width: 600px) {
+  .svg {
+    max-height: 240px;
+  }
 }
 
 .nodeBox {

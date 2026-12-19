@@ -19,7 +19,7 @@ export function TopicMenu({ currentTopicId, currentLabel, onSelect }: TopicMenuP
       align="start"
       trigger={(props) => (
         <button type="button" className={styles.trigger} {...props}>
-          <span>{currentLabel}</span>
+          <span className={styles.triggerLabel}>{currentLabel}</span>
           <ChevronDown size={14} aria-hidden="true" />
         </button>
       )}

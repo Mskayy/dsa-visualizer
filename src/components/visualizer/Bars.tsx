@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { motion } from 'motion/react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import type { BarRole, PointerMarker } from '../../types/structures';
 import { PointerTag } from './PointerTag';
 import styles from './Bars.module.css';
@@ -27,6 +28,7 @@ export function Bars({
   floating,
   keyMode = 'id',
 }: BarsProps) {
+  const isNarrow = useMediaQuery('(max-width: 520px)');
   const n = values.length;
   if (n === 0) return null;
 
@@ -38,7 +40,7 @@ export function Bars({
 
   const sortedSet = new Set(sorted);
   const gridStyle = { gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` };
-  const hideLabels = n > 18;
+  const hideLabels = isNarrow ? n > 10 : n > 18;
 
   return (
     <div className={styles.wrap}>

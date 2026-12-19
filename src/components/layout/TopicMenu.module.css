@@ -3,6 +3,8 @@
   align-items: center;
   gap: var(--space-1);
   min-height: 34px;
+  max-width: 100%;
+  overflow: hidden;
   padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
@@ -12,6 +14,12 @@
   font-size: var(--text-sm);
   white-space: nowrap;
   transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.triggerLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .trigger:hover {
@@ -74,4 +82,10 @@
   border-radius: var(--radius-pill);
   background: var(--accent);
   flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .trigger {
+    max-width: 180px;
+  }
 }

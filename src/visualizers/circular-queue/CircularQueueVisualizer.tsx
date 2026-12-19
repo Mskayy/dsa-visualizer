@@ -183,7 +183,7 @@ export default function CircularQueueVisualizer(_props: VisualizerProps) {
           transition={{ duration: 0.36 }}
         >
           <svg
-            viewBox="0 0 360 360"
+            viewBox="-14 -14 388 388"
             className={styles.svg}
             role="img"
             aria-label={`Circular queue ring with ${count} of ${state.max} slots filled`}

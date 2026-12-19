@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from 'react';
 import { motion } from 'motion/react';
-import { Shuffle } from 'lucide-react';
+import { Maximize2, Shuffle, ZoomIn, ZoomOut } from 'lucide-react';
 import {
   BST_MAX_DEPTH,
   BST_MAX_NODES,
@@ -48,6 +49,21 @@ export default function TreeVisualizer(_props: VisualizerProps) {
   const [valueText, setValueText] = useState('35');
   const [valueError, setValueError] = useState<string | null>(null);
   const [traversalLabel, setTraversalLabel] = useState('Output');
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const panAnchorRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+  const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
+
+  const clampZoom = (z: number) => Math.max(0.6, Math.min(2.4, Number(z.toFixed(2))));
+
+  const handleResetView = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, []);
 
   const ops = useStructureOps(
     () => createBSTState([50, 30, 70, 20, 40, 60, 80]),
@@ -59,8 +75,9 @@ export default function TreeVisualizer(_props: VisualizerProps) {
     resetToOriginal();
     setValueError(null);
     setTraversalLabel('Output');
+    handleResetView();
     setSubtitle('Binary search tree');
-  }, [resetToOriginal, setSubtitle]);
+  }, [resetToOriginal, handleResetView, setSubtitle]);
 
   useEffect(() => {
     registerReset(handleResetAll);
@@ -85,6 +102,68 @@ export default function TreeVisualizer(_props: VisualizerProps) {
   };
 
   const layout = useMemo(() => computeTreeLayout(state), [state]);
+  const vbW = layout.width / zoom;
+  const vbH = layout.height / zoom;
+  const vbX = (layout.width - vbW) / 2 - pan.x;
+  const vbY = (layout.height - vbH) / 2 - pan.y;
+
+  const scaleFactor = () => {
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return { sx: 1, sy: 1 };
+    return { sx: vbW / rect.width, sy: vbH / rect.height };
+  };
+
+  const handleStagePointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 1) {
+      panAnchorRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+      setIsPanning(true);
+    } else if (pointersRef.current.size === 2) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      pinchRef.current = { dist: Math.max(dist, 1), zoom };
+      panAnchorRef.current = null;
+    }
+  };
+
+  const handleStagePointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 2 && pinchRef.current) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      setZoom(clampZoom((pinchRef.current.zoom * dist) / pinchRef.current.dist));
+    } else if (pointersRef.current.size === 1 && panAnchorRef.current) {
+      const { sx, sy } = scaleFactor();
+      const dx = (e.clientX - panAnchorRef.current.x) * sx;
+      const dy = (e.clientY - panAnchorRef.current.y) * sy;
+      setPan({ x: panAnchorRef.current.panX + dx, y: panAnchorRef.current.panY + dy });
+    }
+  };
+
+  const handleStagePointerUp = (e: ReactPointerEvent<SVGSVGElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (pointersRef.current.size < 2) pinchRef.current = null;
+    if (pointersRef.current.size === 0) {
+      panAnchorRef.current = null;
+      setIsPanning(false);
+    } else if (pointersRef.current.size === 1) {
+      const [only] = Array.from(pointersRef.current.values());
+      panAnchorRef.current = { x: only.x, y: only.y, panX: pan.x, panY: pan.y };
+    }
+  };
+
+  const handleWheel = (e: ReactWheelEvent<SVGSVGElement>) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.2 : -0.2;
+    setZoom((z) => clampZoom(z + delta));
+  };
+
   const pathSet = new Set(state.path);
   const nodeCount = bstNodeCount(state);
   const depth = bstDepth(state);
@@ -112,15 +191,50 @@ export default function TreeVisualizer(_props: VisualizerProps) {
             description="root points to NULL. Insert a value between 1 and 99 to create the root node."
           />
         ) : (
-          <div className={styles.stage}>
-            <svg
-              width={layout.width}
-              height={layout.height}
-              viewBox={`0 0 ${layout.width} ${layout.height}`}
-              className={styles.svg}
-              role="img"
-              aria-label={`Binary search tree with ${nodeCount} nodes`}
-            >
+          <div className={styles.stageWrap}>
+            <div className={styles.zoomBar} role="group" aria-label="Tree zoom controls">
+              <Button
+                compact
+                iconOnly
+                variant="ghost"
+                aria-label="Zoom out"
+                onClick={() => setZoom((z) => clampZoom(z - 0.2))}
+              >
+                <ZoomOut size={14} aria-hidden="true" />
+              </Button>
+              <span className={styles.zoomLabel}>{Math.round(zoom * 100)}%</span>
+              <Button
+                compact
+                iconOnly
+                variant="ghost"
+                aria-label="Zoom in"
+                onClick={() => setZoom((z) => clampZoom(z + 0.2))}
+              >
+                <ZoomIn size={14} aria-hidden="true" />
+              </Button>
+              <Button
+                compact
+                iconOnly
+                variant="ghost"
+                aria-label="Reset tree view"
+                onClick={handleResetView}
+              >
+                <Maximize2 size={13} aria-hidden="true" />
+              </Button>
+            </div>
+            <div className={styles.stage}>
+              <svg
+                ref={svgRef}
+                viewBox={`${vbX.toFixed(1)} ${vbY.toFixed(1)} ${vbW.toFixed(1)} ${vbH.toFixed(1)}`}
+                className={isPanning ? `${styles.svg} ${styles.svgDragging}` : styles.svg}
+                role="img"
+                aria-label={`Binary search tree with ${nodeCount} nodes`}
+                onPointerDown={handleStagePointerDown}
+                onPointerMove={handleStagePointerMove}
+                onPointerUp={handleStagePointerUp}
+                onPointerCancel={handleStagePointerUp}
+                onWheel={handleWheel}
+              >
               {layout.edges.map((e) => (
                 <motion.line
                   key={`edge-${e.childId}`}
@@ -181,6 +295,7 @@ export default function TreeVisualizer(_props: VisualizerProps) {
                 );
               })}
             </svg>
+            </div>
           </div>
         )
       }
