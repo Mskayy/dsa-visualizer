@@ -1,0 +1,26 @@
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  z-index: var(--z-popover);
+  min-width: 240px;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-solid);
+  border: 1px solid var(--color-line-strong);
+  box-shadow: var(--shadow-popover);
+  overscroll-behavior: contain;
+}
+
+.alignEnd {
+  right: 0;
+}
+
+.alignStart {
+  left: 0;
+}

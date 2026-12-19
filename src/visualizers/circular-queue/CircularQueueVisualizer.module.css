@@ -1,0 +1,163 @@
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 290px;
+}
+
+.svg {
+  width: min(100%, 360px);
+  height: auto;
+  overflow: visible;
+}
+
+.sectorDefault {
+  fill: var(--color-surface-solid);
+  stroke: var(--color-line-strong);
+  stroke-width: 1.5;
+  transition: fill var(--dur-short) var(--ease-out), stroke var(--dur-short) var(--ease-out);
+}
+
+.sectorOccupied {
+  fill: var(--accent-soft);
+  stroke: var(--accent-line);
+  stroke-width: 1.5;
+}
+
+.sectorNext {
+  fill: transparent;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.sectorActive {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.sectorCompare {
+  fill: var(--accent-soft-2);
+  stroke: var(--accent-2);
+  stroke-width: 2;
+}
+
+.sectorFound {
+  fill: var(--color-success-soft);
+  stroke: var(--color-success);
+  stroke-width: 2;
+}
+
+.sectorError {
+  fill: var(--color-danger-soft);
+  stroke: var(--color-danger);
+  stroke-width: 2;
+}
+
+.valText {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  fill: var(--color-ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+
+.valTextActive {
+  fill: var(--accent-ink);
+}
+
+.idxText {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--color-ink-faint);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.ptrText {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.ptrFront {
+  fill: var(--accent);
+}
+
+.ptrRear {
+  fill: var(--accent-2);
+}
+
+.ptrNext {
+  fill: var(--color-ink-muted);
+}
+
+.centerMain {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  fill: var(--color-ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.centerSub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--color-ink-faint);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.wrapArc {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.outputBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-solid);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+.outputVal {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.numField {
+  width: 96px;
+}
+
+.capField {
+  width: 84px;
+}
+
+.opButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

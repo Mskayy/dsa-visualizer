@@ -1,0 +1,95 @@
+.wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.svg {
+  width: 100%;
+  max-height: 360px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-solid);
+  border: 1px solid var(--color-line);
+  touch-action: none;
+  user-select: none;
+}
+
+.modeAdd {
+  cursor: crosshair;
+}
+
+.edge {
+  stroke: var(--color-line-strong);
+  stroke-width: 2;
+  transition: stroke var(--dur-short) var(--ease-out);
+}
+
+.edgeActive {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.edgeHit {
+  stroke: transparent;
+  stroke-width: 14;
+  cursor: pointer;
+}
+
+.nodeGroup {
+  cursor: grab;
+}
+
+.nodeGroup:active {
+  cursor: grabbing;
+}
+
+.nodeCircle {
+  fill: var(--color-surface-2);
+  stroke: var(--color-line-strong);
+  stroke-width: 2;
+  transition: fill var(--dur-short) var(--ease-out), stroke var(--dur-short) var(--ease-out);
+}
+
+.nodeSelected {
+  stroke: var(--accent-2);
+  stroke-width: 2.5;
+  stroke-dasharray: 4 3;
+}
+
+.nodeFrontier {
+  fill: var(--accent-soft-2);
+  stroke: var(--accent-2);
+  stroke-width: 2.2;
+}
+
+.nodeVisited {
+  fill: var(--accent-soft);
+  stroke: var(--color-done);
+  stroke-width: 2;
+}
+
+.nodeCurrent {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 2.4;
+}
+
+.nodeChecking {
+  stroke: var(--accent-2);
+  stroke-width: 2.5;
+}
+
+.nodeLabel {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  fill: var(--color-ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.nodeLabelCurrent {
+  fill: var(--accent-ink);
+}

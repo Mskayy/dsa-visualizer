@@ -1,0 +1,154 @@
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) 0;
+}
+
+.columnWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.slotRow {
+  display: grid;
+  grid-template-columns: 76px 124px 36px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pointerCol {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 24px;
+}
+
+.slot {
+  position: relative;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--color-line-strong);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.item {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-line);
+  background: var(--color-surface-solid);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.compare {
+  background: var(--accent-soft-2);
+  border-color: var(--accent-2);
+}
+
+.found {
+  background: var(--color-success-soft);
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.error {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.idx {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.base {
+  display: grid;
+  grid-template-columns: 76px 124px 36px;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: 2px;
+}
+
+.baseBar {
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-line-strong);
+}
+
+.outputBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-solid);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+.outputVal {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.numField {
+  width: 96px;
+}
+
+.capField {
+  width: 84px;
+}
+
+.opButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.warn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-soft);
+  border-left: 2px solid var(--color-warning);
+  font-size: var(--text-xs);
+  color: var(--color-ink);
+}

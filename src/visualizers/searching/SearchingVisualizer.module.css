@@ -1,0 +1,41 @@
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-soft);
+  border-left: 2px solid var(--color-warning);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+
+.noticeContent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  flex: 1 1 240px;
+}
+
+.noticeIcon {
+  color: var(--color-warning);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.numField {
+  width: 100px;
+}
+
+.sizeField {
+  width: 84px;
+}

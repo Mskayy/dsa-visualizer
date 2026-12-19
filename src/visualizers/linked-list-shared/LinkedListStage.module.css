@@ -1,0 +1,124 @@
+.scroller {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--space-1) 0;
+}
+
+.svg {
+  display: block;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.nodeBox {
+  fill: var(--color-surface-solid);
+  stroke: var(--color-line-strong);
+  stroke-width: 1.5;
+  transition: stroke var(--dur-short) var(--ease-out), fill var(--dur-short) var(--ease-out);
+}
+
+.nodeActive {
+  stroke: var(--accent);
+  fill: var(--accent-soft);
+  stroke-width: 2;
+}
+
+.nodeFound {
+  stroke: var(--color-success);
+  fill: var(--color-success-soft);
+  stroke-width: 2;
+}
+
+.nodeDivider {
+  stroke: var(--color-line-strong);
+  stroke-width: 1;
+}
+
+.dataText {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  fill: var(--color-ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+
+.fieldLabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--color-ink-faint);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.link {
+  fill: none;
+  stroke: var(--color-line-strong);
+  stroke-width: 1.8;
+  transition: stroke var(--dur-short) var(--ease-out);
+}
+
+.linkActive {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.linkPrev {
+  stroke: var(--accent-2);
+  opacity: 0.72;
+}
+
+.arrowHead {
+  fill: var(--color-line-strong);
+}
+
+.arrowHeadActive {
+  fill: var(--accent);
+}
+
+.arrowHeadPrev {
+  fill: var(--accent-2);
+}
+
+.nullText {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--color-ink-faint);
+  dominant-baseline: central;
+}
+
+.varText {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--accent);
+}
+
+.varHead {
+  fill: var(--color-ink);
+}
+
+.varTemp {
+  fill: var(--accent-2);
+}
+
+.emptyHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.headNull {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-solid);
+  border: 1px dashed var(--color-line-strong);
+}

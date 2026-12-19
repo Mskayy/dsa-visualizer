@@ -1,0 +1,108 @@
+.stage {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: auto;
+}
+
+.svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.edge {
+  stroke: var(--color-line-strong);
+  stroke-width: 1.8;
+}
+
+.edgePath {
+  stroke: var(--accent-line);
+  stroke-width: 2.2;
+}
+
+.nodeCircle {
+  fill: var(--color-surface-solid);
+  stroke: var(--color-line-strong);
+  stroke-width: 1.8;
+  transition: fill var(--dur-short) var(--ease-out), stroke var(--dur-short) var(--ease-out);
+}
+
+.nodePath {
+  stroke: var(--accent-line);
+}
+
+.nodeCurrent {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.nodeFound {
+  fill: var(--color-success-soft);
+  stroke: var(--color-success);
+  stroke-width: 2.2;
+}
+
+.nodeSuccessor {
+  fill: var(--accent-soft-2);
+  stroke: var(--accent-2);
+  stroke-width: 2.2;
+}
+
+.nodeRemoving {
+  fill: var(--color-danger-soft);
+  stroke: var(--color-danger);
+  stroke-width: 2.2;
+}
+
+.nodeLabel {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--color-ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+
+.nodeLabelCurrent {
+  fill: var(--accent-ink);
+}
+
+.outputBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-solid);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+.outputVal {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.numField {
+  width: 96px;
+}
+
+.opButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

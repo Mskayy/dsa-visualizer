@@ -1,0 +1,183 @@
+/* Hallmark · shape: app screen · genre: atmospheric · theme: custom · idea: "Particles carry each topic's colour into the lab where the algorithm runs" · vibe: "graphite lab, particles that answer you" · nav: top bar with wordmark, breadcrumb, reset · signature: click shockwave that recolours the particle field into the topic palette · states: idle, running, paused, done, error, empty, loading
+ * axes: dark/grotesk-sans/chromatic-per-topic · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H4 E5 S5 R4 V5 · weakest: R/H, mobile stacking & code panel scroll height; tightened 899px breakpoint and fixed-line code gutter */
+/* Hallmark · waive 64 · code and numeric data values are the material · node IDs, indices, and pointer tags are C++ identifiers and figures */
+
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #9aa4b8;
+}
+
+@property --accent-2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #5b6478;
+}
+
+:root {
+  /* Surfaces */
+  --color-bg: #08090d;
+  --color-bg-raised: #0d0f14;
+  --color-surface: rgba(16, 18, 25, 0.72);
+  --color-surface-solid: #11131a;
+  --color-surface-2: #171a23;
+  --color-surface-hover: #1e222e;
+  --color-line: rgba(255, 255, 255, 0.07);
+  --color-line-strong: rgba(255, 255, 255, 0.13);
+  --color-scrim: rgba(8, 9, 13, 0.76);
+  --shadow-soft: 0 12px 36px rgba(0, 0, 0, 0.42);
+  --shadow-popover: 0 18px 48px rgba(0, 0, 0, 0.58);
+
+  /* Ink */
+  --color-ink: #e8eaf0;
+  --color-ink-muted: #a3a9b7;
+  --color-ink-faint: #7e8597;
+
+  /* Semantic status */
+  --color-danger: #ff6b6b;
+  --color-danger-soft: rgba(255, 107, 107, 0.14);
+  --color-danger-line: rgba(255, 107, 107, 0.42);
+  --color-warning: #f5b94a;
+  --color-warning-soft: rgba(245, 185, 74, 0.13);
+  --color-warning-line: rgba(245, 185, 74, 0.42);
+  --color-success: #5edb8f;
+  --color-success-soft: rgba(94, 219, 143, 0.14);
+  --color-success-line: rgba(94, 219, 143, 0.45);
+  --color-done: #9fd8b4;
+  --color-done-soft: rgba(159, 216, 180, 0.16);
+
+  /* C++ syntax highlighting */
+  --code-keyword: #c792ea;
+  --code-type: #82aaff;
+  --code-string: #c3e88d;
+  --code-number: #f78c6c;
+  --code-comment: #6b7385;
+  --code-preproc: #89ddff;
+  --code-fn: #e6d38a;
+  --code-plain: #d4d8e2;
+
+  /* Topic accent (home neutral default) */
+  --accent: #9aa4b8;
+  --accent-2: #5b6478;
+  --accent-3: #c9d1e0;
+  --accent-ink: #08090d;
+  --accent-soft: color-mix(in oklab, var(--accent) 14%, transparent);
+  --accent-soft-2: color-mix(in oklab, var(--accent-2) 18%, transparent);
+  --accent-line: color-mix(in oklab, var(--accent) 45%, transparent);
+  --accent-line-2: color-mix(in oklab, var(--accent-2) 55%, transparent);
+  --accent-bar: color-mix(in oklab, var(--accent) 30%, var(--color-surface-2));
+  --accent-atmo: color-mix(in oklab, var(--accent) 7%, transparent);
+
+  /* Typography */
+  --font-display: 'Rethink Sans Variable', 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', monospace;
+
+  /* Type scale (1.2 ratio, body 16px) */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.125rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 1.875rem;
+  --text-display: clamp(2.5rem, 4.6vw, 4.25rem);
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Layout */
+  --header-h: 56px;
+  --container-home: 1240px;
+  --container-workspace: 1680px;
+  --code-line-h: 22px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 200ms;
+  --dur-medium: 320ms;
+  --dur-accent: 600ms;
+
+  /* Z-index scale */
+  --z-particles: 0;
+  --z-app: 10;
+  --z-header: 20;
+  --z-popover: 30;
+}
+
+[data-topic='arrays'] {
+  --accent: #3ba7ff;
+  --accent-2: #22d3ee;
+  --accent-3: #1e5bff;
+}
+
+[data-topic='searching'] {
+  --accent: #7cc4fa;
+  --accent-2: #38bdf8;
+  --accent-3: #bae6fd;
+}
+
+[data-topic='sorting'] {
+  --accent: #ff8a3d;
+  --accent-2: #ffb066;
+  --accent-3: #e8590c;
+}
+
+[data-topic='stack'] {
+  --accent: #a78bfa;
+  --accent-2: #8d60f4;
+  --accent-3: #c4b5fd;
+}
+
+[data-topic='queue'] {
+  --accent: #2dd4bf;
+  --accent-2: #5eead4;
+  --accent-3: #14b8a6;
+}
+
+[data-topic='circular-queue'] {
+  --accent: #34d399;
+  --accent-2: #10b981;
+  --accent-3: #6ee7b7;
+}
+
+[data-topic='singly-linked-list'] {
+  --accent: #f472b6;
+  --accent-2: #ec4899;
+  --accent-3: #f9a8d4;
+}
+
+[data-topic='doubly-linked-list'] {
+  --accent: #fb7185;
+  --accent-2: #f43f5e;
+  --accent-3: #fda4af;
+}
+
+[data-topic='trees'] {
+  --accent: #c084fc;
+  --accent-2: #a855f7;
+  --accent-3: #d8b4fe;
+}
+
+[data-topic='graphs'] {
+  --accent: #fbbf24;
+  --accent-2: #f59e0b;
+  --accent-3: #fcd34d;
+}

@@ -1,0 +1,42 @@
+.outputBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-solid);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+.outputLabel {
+  color: var(--color-ink-faint);
+}
+
+.outputVal {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.numField {
+  width: 96px;
+}
+
+.sizeField {
+  width: 84px;
+}
+
+.opRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.opButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
