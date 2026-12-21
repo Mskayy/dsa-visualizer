@@ -33,7 +33,11 @@ export function useTopicTransition(route: RouteState) {
   const [leaving, setLeaving] = useState<'none' | 'home' | 'workspace'>('none');
 
   const appliedPaletteRef = useRef<TopicId | null | undefined>(undefined);
-  const originRef = useRef<TransitionOrigin>({ x: 0, y: 0 });
+  const originRef = useRef<TransitionOrigin>(
+    typeof window !== 'undefined'
+      ? { x: window.innerWidth / 2, y: window.innerHeight / 2 }
+      : { x: 0, y: 0 },
+  );
   const navTimerRef = useRef<number | null>(null);
 
   const clearTimer = useCallback(() => {
