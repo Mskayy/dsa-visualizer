@@ -26,6 +26,15 @@ export interface ShockwaveVisual {
 
 const TRAIL_LIFETIME_MS = 450;
 
+function safeRadius(r: number): number {
+  return Number.isFinite(r) ? Math.max(0, r) : 0;
+}
+
+function clamp01(v: number): number {
+  if (!Number.isFinite(v)) return 0;
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
 export class FxLayer {
   private ctx: CanvasRenderingContext2D | null;
   private width = 1;
@@ -106,10 +115,12 @@ export class FxLayer {
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < trail.length; i++) {
         const pt = trail[i];
+        if (!Number.isFinite(pt.x) || !Number.isFinite(pt.y) || !Number.isFinite(pt.t)) continue;
         const age = now - pt.t;
         if (age > TRAIL_LIFETIME_MS || age < 0) continue;
-        const life = 1 - age / TRAIL_LIFETIME_MS;
-        const radius = 4 + life * 12;
+        const life = clamp01(1 - age / TRAIL_LIFETIME_MS);
+        const radius = safeRadius(4 + life * 12);
+        if (radius <= 0.01) continue;
         ctx.globalAlpha = life * 0.2 * (0.55 + 0.45 * modeDim);
         ctx.drawImage(sprite, pt.x - radius, pt.y - radius, radius * 2, radius * 2);
       }
@@ -120,49 +131,62 @@ export class FxLayer {
     // Fast-move ripples
     for (let i = 0; i < ripples.length; i++) {
       const rp = ripples[i];
-      if (rp.alpha <= 0.004) continue;
+      const radius = safeRadius(rp.radius);
+      if (
+        rp.alpha <= 0.004 ||
+        radius <= 0.01 ||
+        !Number.isFinite(rp.x) ||
+        !Number.isFinite(rp.y) ||
+        !Number.isFinite(rp.alpha)
+      ) {
+        continue;
+      }
       ctx.beginPath();
-      ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
+      ctx.arc(rp.x, rp.y, radius, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(${tint[0]},${tint[1]},${tint[2]},${(rp.alpha * 0.12).toFixed(3)})`;
       ctx.lineWidth = 1.25;
       ctx.stroke();
     }
 
     // Topic transition shockwave ring + origin bloom
-    if (shockwave) {
+    if (shockwave && Number.isFinite(shockwave.x) && Number.isFinite(shockwave.y)) {
       const [cr, cg, cb] = shockwave.color;
+      const progress = clamp01(shockwave.progress);
       ctx.globalCompositeOperation = 'lighter';
 
-      if (shockwave.bloomAlpha > 0.005) {
-        const bloomR = 40 + shockwave.progress * 260;
-        const grad = ctx.createRadialGradient(
-          shockwave.x,
-          shockwave.y,
-          0,
-          shockwave.x,
-          shockwave.y,
-          bloomR,
-        );
-        grad.addColorStop(0, `rgba(${cr},${cg},${cb},${(shockwave.bloomAlpha * 0.35).toFixed(3)})`);
-        grad.addColorStop(0.5, `rgba(${cr},${cg},${cb},${(shockwave.bloomAlpha * 0.1).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(shockwave.x, shockwave.y, bloomR, 0, Math.PI * 2);
-        ctx.fill();
+      if (shockwave.bloomAlpha > 0.005 && Number.isFinite(shockwave.bloomAlpha)) {
+        const bloomR = safeRadius(40 + progress * 260);
+        if (bloomR > 0.01) {
+          const grad = ctx.createRadialGradient(
+            shockwave.x,
+            shockwave.y,
+            0,
+            shockwave.x,
+            shockwave.y,
+            bloomR,
+          );
+          grad.addColorStop(0, `rgba(${cr},${cg},${cb},${(shockwave.bloomAlpha * 0.35).toFixed(3)})`);
+          grad.addColorStop(0.5, `rgba(${cr},${cg},${cb},${(shockwave.bloomAlpha * 0.1).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(shockwave.x, shockwave.y, bloomR, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
-      const ringAlpha = (1 - shockwave.progress) * 0.35;
-      if (ringAlpha > 0.004 && shockwave.radius > 1) {
-        const ringWidth = 14 + (1 - shockwave.progress) * 26;
+      const ringAlpha = (1 - progress) * 0.35;
+      const ringR = safeRadius(shockwave.radius);
+      if (ringAlpha > 0.004 && ringR > 1) {
+        const ringWidth = Math.max(0.5, 14 + (1 - progress) * 26);
         ctx.beginPath();
-        ctx.arc(shockwave.x, shockwave.y, shockwave.radius, 0, Math.PI * 2);
+        ctx.arc(shockwave.x, shockwave.y, ringR, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(${cr},${cg},${cb},${ringAlpha.toFixed(3)})`;
         ctx.lineWidth = ringWidth;
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(shockwave.x, shockwave.y, shockwave.radius, 0, Math.PI * 2);
+        ctx.arc(shockwave.x, shockwave.y, ringR, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(${cr},${cg},${cb},${Math.min(0.55, ringAlpha * 1.4).toFixed(3)})`;
         ctx.lineWidth = 1.5;
         ctx.stroke();

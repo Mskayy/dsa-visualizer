@@ -41,8 +41,9 @@ export class Canvas2DRenderer implements ParticleRenderer {
 
     for (let i = 0; i < count; i++) {
       const a = alpha[i];
-      if (a <= 0.005) continue;
-      const radius = size[i] * 1.15;
+      if (!Number.isFinite(a) || a <= 0.005) continue;
+      const radius = Number.isFinite(size[i]) ? Math.max(0, size[i] * 1.15) : 0;
+      if (radius <= 0.01 || !Number.isFinite(x[i]) || !Number.isFinite(y[i])) continue;
       ctx.fillStyle = `rgba(${r[i] | 0},${g[i] | 0},${b[i] | 0},${a.toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(x[i], y[i], radius, 0, Math.PI * 2);

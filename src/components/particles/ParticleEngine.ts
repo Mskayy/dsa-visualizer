@@ -515,7 +515,17 @@ export class ParticleEngine {
   start(): void {
     if (this.destroyed || this.running || this.density === 'off' || document.hidden) return;
     this.running = true;
-    this.lastFrameT = performance.now();
+    const now = performance.now();
+    this.lastFrameT = now;
+    // Prune stale effects accumulated while paused or hidden.
+    while (this.trail.length > 0 && now - this.trail[0].t > 450) {
+      this.trail.shift();
+    }
+    for (let k = this.ripples.length - 1; k >= 0; k--) {
+      if (now - this.ripples[k].start >= this.ripples[k].duration) {
+        this.ripples.splice(k, 1);
+      }
+    }
     this.rafId = window.requestAnimationFrame(this.tick);
   }
 
@@ -543,22 +553,215 @@ export class ParticleEngine {
     if (!this.running || this.destroyed) return;
     this.rafId = window.requestAnimationFrame(this.tick);
 
-    const rawDt = (now - this.lastFrameT) / 1000;
-    this.lastFrameT = now;
-    const dt = clamp(rawDt, 0.001, 1 / 30);
+    try {
+      const rawDt = (now - this.lastFrameT) / 1000;
+      this.lastFrameT = now;
+      const dt = Number.isFinite(rawDt) ? clamp(rawDt, 0.001, 0.05) : 1 / 60;
 
-    // Reduced-motion path: low-frequency static update only when dirty
-    if (this.reducedMotion) {
-      if (!this.staticDirty && !this.hasActiveColorLerp) return;
-      if (!this.staticDirty && now - this.lastStaticDrawT < 16) return;
-      this.lastStaticDrawT = now;
-      this.stepColorsOnly(now);
-      this.modeDim = this.mode === 'home' ? 1 : 0.42;
-      for (let i = 0; i < this.count; i++) {
-        this.x[i] = this.homeX[i];
-        this.y[i] = this.homeY[i];
-        this.alpha[i] = (0.14 + this.depth[i] * 0.42) * this.modeDim;
+      // Reduced-motion path: low-frequency static update only when dirty
+      if (this.reducedMotion) {
+        if (!this.staticDirty && !this.hasActiveColorLerp) return;
+        if (!this.staticDirty && now - this.lastStaticDrawT < 16) return;
+        this.lastStaticDrawT = now;
+        this.stepColorsOnly(now);
+        this.modeDim = this.mode === 'home' ? 1 : 0.42;
+        for (let i = 0; i < this.count; i++) {
+          this.x[i] = this.homeX[i];
+          this.y[i] = this.homeY[i];
+          this.alpha[i] = (0.14 + this.depth[i] * 0.42) * this.modeDim;
+        }
+        this.renderer?.render(
+          this.count,
+          this.x,
+          this.y,
+          this.size,
+          this.r,
+          this.g,
+          this.b,
+          this.alpha,
+        );
+        this.staticDirty = false;
+        return;
       }
+
+      const step60 = dt * 60;
+      const targetModeDim = this.mode === 'home' ? 1 : 0.42;
+      this.modeDim += (targetModeDim - this.modeDim) * Math.min(1, dt * 3.5);
+
+      const repelR = this.mode === 'home' ? 120 : 85;
+      const repelRSq = repelR * repelR;
+      const parallaxScale = this.mode === 'home' ? 14 : 6;
+      const pxOff = (this.pointerNormX - 0.5) * parallaxScale;
+      const pyOff = (this.pointerNormY - 0.5) * parallaxScale;
+
+      // Update shockwave front
+      let shockwaveVisual: ShockwaveVisual | null = null;
+      let swFront = -1;
+      let swActive = false;
+      const sw = this.shockwaveState;
+      if (sw) {
+        const elapsed = Math.max(0, now - sw.start);
+        const progress = clamp(elapsed / sw.duration, 0, 1);
+        swFront = Math.max(0, sw.maxDist * easeOutCubic(progress));
+        swActive = true;
+        const bloomAlpha = clamp(1 - elapsed / 600, 0, 1);
+        shockwaveVisual = {
+          x: sw.x,
+          y: sw.y,
+          radius: swFront,
+          maxDist: sw.maxDist,
+          progress,
+          bloomAlpha,
+          color: sw.palette[0],
+        };
+        if (progress >= 1) {
+          this.shockwaveState = null;
+        }
+      }
+
+      // Prune expired trail points before rendering
+      while (this.trail.length > 0 && now - this.trail[0].t > 450) {
+        this.trail.shift();
+      }
+
+      // Update fast-move ripples (clamp progress because rAF timestamp can precede performance.now())
+      const rippleVisuals: RippleVisual[] = [];
+      for (let k = this.ripples.length - 1; k >= 0; k--) {
+        const rp = this.ripples[k];
+        const rawProgress = (now - rp.start) / rp.duration;
+        if (!Number.isFinite(rawProgress) || rawProgress >= 1) {
+          this.ripples.splice(k, 1);
+          continue;
+        }
+        const progress = clamp(rawProgress, 0, 1);
+        rp.radius = Math.max(0, 8 + rp.maxRadius * easeOutCubic(progress));
+        const alpha = 1 - progress;
+        if (rp.radius > 0.01 && alpha > 0.004) {
+          rippleVisuals.push({
+            x: rp.x,
+            y: rp.y,
+            radius: rp.radius,
+            maxRadius: rp.maxRadius,
+            alpha,
+          });
+        }
+      }
+
+      const tSec = now * 0.001;
+      const damp = Math.pow(0.88, step60);
+      const springK = 0.045 * step60;
+      const flashDecay = 2.5 * dt;
+      let stillLerping = false;
+
+      for (let i = 0; i < this.count; i++) {
+        const d = this.depth[i];
+        const ph = this.phase[i];
+        const driftAmp = 4 + d * 5;
+        const driftFreq = 0.35 + d * 0.25;
+
+        const tx = this.homeX[i] + Math.sin(tSec * driftFreq + ph) * driftAmp + pxOff * d;
+        const ty = this.homeY[i] + Math.cos(tSec * driftFreq * 0.85 + ph) * driftAmp + pyOff * d;
+
+        let vx = this.vx[i] + (tx - this.x[i]) * springK;
+        let vy = this.vy[i] + (ty - this.y[i]) * springK;
+
+        // Cursor repel
+        if (this.pointerActive) {
+          const dx = this.x[i] - this.pointerX;
+          const dy = this.y[i] - this.pointerY;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < repelRSq && distSq > 0.001) {
+            const dist = Math.sqrt(distSq);
+            const norm = 1 - dist / repelR;
+            const force = norm * norm * 1.8 * step60;
+            vx += (dx / dist) * force;
+            vy += (dy / dist) * force;
+          }
+        }
+
+        // Ripple push
+        for (let k = 0; k < this.ripples.length; k++) {
+          const rp = this.ripples[k];
+          const dx = this.x[i] - rp.x;
+          const dy = this.y[i] - rp.y;
+          const dist = Math.hypot(dx, dy);
+          const band = Math.abs(dist - rp.radius);
+          if (band < 26 && dist > 0.001) {
+            const progress = clamp((now - rp.start) / rp.duration, 0, 1);
+            const falloff = (1 - band / 26) * (1 - progress);
+            const push = falloff * rp.strength * 1.35 * step60;
+            vx += (dx / dist) * push;
+            vy += (dy / dist) * push;
+          }
+        }
+
+        // Shockwave impulse + color trigger
+        if (swActive && sw && this.hit[i] === 0) {
+          const dx = this.x[i] - sw.x;
+          const dy = this.y[i] - sw.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= swFront) {
+            this.hit[i] = 1;
+            const inv = dist > 0.001 ? 1 / dist : 0;
+            const impulse = 22 * (1 - 0.5 * (dist / sw.maxDist));
+            vx += (inv ? dx * inv : Math.cos(ph)) * impulse;
+            vy += (inv ? dy * inv : Math.sin(ph)) * impulse;
+            this.flash[i] = 1;
+
+            const target = sw.palette[this.slot[i]];
+            this.fromR[i] = this.r[i];
+            this.fromG[i] = this.g[i];
+            this.fromB[i] = this.b[i];
+            this.toR[i] = target[0];
+            this.toG[i] = target[1];
+            this.toB[i] = target[2];
+            this.colorStart[i] = now;
+            this.colorDelay[i] = 0;
+            this.hasActiveColorLerp = true;
+          }
+        }
+
+        vx *= damp;
+        vy *= damp;
+
+        this.vx[i] = vx;
+        this.vy[i] = vy;
+        this.x[i] += vx * step60;
+        this.y[i] += vy * step60;
+
+        // Color lerp
+        const cs = this.colorStart[i];
+        if (cs > 0) {
+          const elapsed = now - cs - this.colorDelay[i];
+          if (elapsed <= 0) {
+            stillLerping = true;
+          } else if (elapsed < COLOR_LERP_MS) {
+            const e = easeInOut(elapsed / COLOR_LERP_MS);
+            this.r[i] = this.fromR[i] + (this.toR[i] - this.fromR[i]) * e;
+            this.g[i] = this.fromG[i] + (this.toG[i] - this.fromG[i]) * e;
+            this.b[i] = this.fromB[i] + (this.toB[i] - this.fromB[i]) * e;
+            stillLerping = true;
+          } else {
+            this.r[i] = this.toR[i];
+            this.g[i] = this.toG[i];
+            this.b[i] = this.toB[i];
+            this.colorStart[i] = 0;
+          }
+        }
+
+        // Flash decay
+        let fl = this.flash[i];
+        if (fl > 0) {
+          fl = Math.max(0, fl - flashDecay);
+          this.flash[i] = fl;
+        }
+
+        const baseA = 0.14 + d * 0.42;
+        this.alpha[i] = clamp(baseA * this.modeDim * (1 + fl * 1.5), 0, 0.95);
+      }
+
+      this.hasActiveColorLerp = stillLerping;
+
       this.renderer?.render(
         this.count,
         this.x,
@@ -569,204 +772,23 @@ export class ParticleEngine {
         this.b,
         this.alpha,
       );
-      this.staticDirty = false;
-      return;
+
+      const activeTint = this.hoverTint ?? this.palette[0];
+      this.fxLayer.render(
+        now,
+        this.trail,
+        rippleVisuals,
+        shockwaveVisual,
+        activeTint,
+        this.modeDim,
+      );
+    } catch {
+      // Clear transient effects so a single bad frame never kills the animation loop.
+      this.ripples.length = 0;
+      this.shockwaveState = null;
+      this.trail.length = 0;
+      this.fxLayer.clear();
     }
-
-    const step60 = dt * 60;
-    const targetModeDim = this.mode === 'home' ? 1 : 0.42;
-    this.modeDim += (targetModeDim - this.modeDim) * Math.min(1, dt * 3.5);
-
-    const repelR = this.mode === 'home' ? 120 : 85;
-    const repelRSq = repelR * repelR;
-    const parallaxScale = this.mode === 'home' ? 14 : 6;
-    const pxOff = (this.pointerNormX - 0.5) * parallaxScale;
-    const pyOff = (this.pointerNormY - 0.5) * parallaxScale;
-
-    // Update shockwave front
-    let shockwaveVisual: ShockwaveVisual | null = null;
-    let swFront = -1;
-    let swActive = false;
-    const sw = this.shockwaveState;
-    if (sw) {
-      const elapsed = now - sw.start;
-      const progress = clamp(elapsed / sw.duration, 0, 1);
-      swFront = sw.maxDist * easeOutCubic(progress);
-      swActive = true;
-      const bloomAlpha = clamp(1 - elapsed / 600, 0, 1);
-      shockwaveVisual = {
-        x: sw.x,
-        y: sw.y,
-        radius: swFront,
-        maxDist: sw.maxDist,
-        progress,
-        bloomAlpha,
-        color: sw.palette[0],
-      };
-      if (progress >= 1) {
-        this.shockwaveState = null;
-      }
-    }
-
-    // Update fast-move ripples
-    const rippleVisuals: RippleVisual[] = [];
-    for (let k = this.ripples.length - 1; k >= 0; k--) {
-      const rp = this.ripples[k];
-      const progress = (now - rp.start) / rp.duration;
-      if (progress >= 1) {
-        this.ripples.splice(k, 1);
-        continue;
-      }
-      rp.radius = 8 + rp.maxRadius * easeOutCubic(progress);
-      rippleVisuals.push({
-        x: rp.x,
-        y: rp.y,
-        radius: rp.radius,
-        maxRadius: rp.maxRadius,
-        alpha: 1 - progress,
-      });
-    }
-
-    const tSec = now * 0.001;
-    const damp = Math.pow(0.88, step60);
-    const springK = 0.045 * step60;
-    const flashDecay = 2.5 * dt;
-    let stillLerping = false;
-
-    for (let i = 0; i < this.count; i++) {
-      const d = this.depth[i];
-      const ph = this.phase[i];
-      const driftAmp = 4 + d * 5;
-      const driftFreq = 0.35 + d * 0.25;
-
-      const tx = this.homeX[i] + Math.sin(tSec * driftFreq + ph) * driftAmp + pxOff * d;
-      const ty = this.homeY[i] + Math.cos(tSec * driftFreq * 0.85 + ph) * driftAmp + pyOff * d;
-
-      let vx = this.vx[i] + (tx - this.x[i]) * springK;
-      let vy = this.vy[i] + (ty - this.y[i]) * springK;
-
-      // Cursor repel
-      if (this.pointerActive) {
-        const dx = this.x[i] - this.pointerX;
-        const dy = this.y[i] - this.pointerY;
-        const distSq = dx * dx + dy * dy;
-        if (distSq < repelRSq && distSq > 0.001) {
-          const dist = Math.sqrt(distSq);
-          const norm = 1 - dist / repelR;
-          const force = norm * norm * 1.8 * step60;
-          vx += (dx / dist) * force;
-          vy += (dy / dist) * force;
-        }
-      }
-
-      // Ripple push
-      for (let k = 0; k < this.ripples.length; k++) {
-        const rp = this.ripples[k];
-        const dx = this.x[i] - rp.x;
-        const dy = this.y[i] - rp.y;
-        const dist = Math.hypot(dx, dy);
-        const band = Math.abs(dist - rp.radius);
-        if (band < 26 && dist > 0.001) {
-          const progress = (now - rp.start) / rp.duration;
-          const falloff = (1 - band / 26) * (1 - progress);
-          const push = falloff * rp.strength * 1.35 * step60;
-          vx += (dx / dist) * push;
-          vy += (dy / dist) * push;
-        }
-      }
-
-      // Shockwave impulse + color trigger
-      if (swActive && sw && this.hit[i] === 0) {
-        const dx = this.x[i] - sw.x;
-        const dy = this.y[i] - sw.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist <= swFront) {
-          this.hit[i] = 1;
-          const inv = dist > 0.001 ? 1 / dist : 0;
-          const impulse = 22 * (1 - 0.5 * (dist / sw.maxDist));
-          vx += (inv ? dx * inv : Math.cos(ph)) * impulse;
-          vy += (inv ? dy * inv : Math.sin(ph)) * impulse;
-          this.flash[i] = 1;
-
-          const target = sw.palette[this.slot[i]];
-          this.fromR[i] = this.r[i];
-          this.fromG[i] = this.g[i];
-          this.fromB[i] = this.b[i];
-          this.toR[i] = target[0];
-          this.toG[i] = target[1];
-          this.toB[i] = target[2];
-          this.colorStart[i] = now;
-          this.colorDelay[i] = 0;
-          this.hasActiveColorLerp = true;
-        }
-      }
-
-      vx *= damp;
-      vy *= damp;
-
-      this.vx[i] = vx;
-      this.vy[i] = vy;
-      this.x[i] += vx * step60;
-      this.y[i] += vy * step60;
-
-      // Color lerp
-      const cs = this.colorStart[i];
-      if (cs > 0) {
-        const elapsed = now - cs - this.colorDelay[i];
-        if (elapsed <= 0) {
-          stillLerping = true;
-        } else if (elapsed < COLOR_LERP_MS) {
-          const e = easeInOut(elapsed / COLOR_LERP_MS);
-          this.r[i] = this.fromR[i] + (this.toR[i] - this.fromR[i]) * e;
-          this.g[i] = this.fromG[i] + (this.toG[i] - this.fromG[i]) * e;
-          this.b[i] = this.fromB[i] + (this.toB[i] - this.fromB[i]) * e;
-          stillLerping = true;
-        } else {
-          this.r[i] = this.toR[i];
-          this.g[i] = this.toG[i];
-          this.b[i] = this.toB[i];
-          this.colorStart[i] = 0;
-        }
-      }
-
-      // Flash decay
-      let fl = this.flash[i];
-      if (fl > 0) {
-        fl = Math.max(0, fl - flashDecay);
-        this.flash[i] = fl;
-      }
-
-      const baseA = 0.14 + d * 0.42;
-      this.alpha[i] = clamp(baseA * this.modeDim * (1 + fl * 1.5), 0, 0.95);
-    }
-
-    this.hasActiveColorLerp = stillLerping;
-
-    // Trim expired trail points
-    while (this.trail.length > 0 && now - this.trail[0].t > 450) {
-      this.trail.shift();
-    }
-
-    this.renderer?.render(
-      this.count,
-      this.x,
-      this.y,
-      this.size,
-      this.r,
-      this.g,
-      this.b,
-      this.alpha,
-    );
-
-    const activeTint = this.hoverTint ?? this.palette[0];
-    this.fxLayer.render(
-      now,
-      this.trail,
-      rippleVisuals,
-      shockwaveVisual,
-      activeTint,
-      this.modeDim,
-    );
   }
 
   private stepColorsOnly(now: number): void {
